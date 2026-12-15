@@ -150,6 +150,11 @@
   .time-input-wrap input:focus { border-color:#1890ff; }
   .time-unit { color:#555; font-size:13px; }
   .time-hint { font-size:12px; color:#999; margin-top:6px; }
+  /* 继承全部层级区块 */
+  .inherit-block { margin-top:14px; padding:12px 14px; background:#f7f9fc; border:1px solid #e6ecf5; border-radius:6px; }
+  .inherit-label { font-size:13px; color:#333; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .inherit-badge { font-size:11px; color:#1890ff; background:#e6f4ff; border:1px solid #91caff; border-radius:3px; padding:0 6px; font-weight:normal; }
+  .inherit-hint { font-size:12px; color:#999; line-height:1.6; margin-top:8px; }
 
   /* 模式选择卡片（弹窗内） */
   .opt-group { margin-top: 4px; }
@@ -516,6 +521,14 @@
         <input type="text" id="partnerInput" placeholder="请输入合作伙伴名称（自定义字段）" oninput="syncPartnerBtn()">
       </div>
 
+      <div class="inherit-block">
+        <div class="inherit-label">是否默认继承全部层级 <span class="inherit-badge">电视剧系列/季/集</span></div>
+        <div class="radio-row">
+          <label><input type="radio" name="inheritPartner" value="是" checked>是</label>
+          <label><input type="radio" name="inheritPartner" value="否">否</label>
+        </div>
+        <div class="inherit-hint">选择「是」时，所填字段将自动继承到所选媒资的全部下级层级；选择「否」则仅作用于当前勾选层级。</div>
+      </div>
       <div class="fill-count" data-page-node-id="EMojiFOG4plwOnzZGo18Lg">将对已勾选的 <b id="partnerCount" data-page-node-id="FR2MgPvtJPB6ahLFsVD7Hc">0</b><span id="partnerNoun"> 条媒资</span>生效</div>
     </div>
     <div class="modal-foot" data-page-node-id="sFHK1ZpyAOzMqBSGDP9qSQ">
@@ -545,6 +558,14 @@
             <label data-page-node-id="cQnk6Gs8tgOshaz7xyZAoE"><input type="radio" name="kidsVal" value="否" onchange="syncKidsBtn()" data-page-node-id="ejIfhqAFoTVwxjePTShQjh">否</label>
           </div>
         </div>
+      </div>
+      <div class="inherit-block">
+        <div class="inherit-label">是否默认继承全部层级 <span class="inherit-badge">电视剧系列/季/集</span></div>
+        <div class="radio-row">
+          <label><input type="radio" name="inheritKids" value="是" checked>是</label>
+          <label><input type="radio" name="inheritKids" value="否">否</label>
+        </div>
+        <div class="inherit-hint">选择「是」时，所填字段将自动继承到所选媒资的全部下级层级；选择「否」则仅作用于当前勾选层级。</div>
       </div>
       <div class="fill-count" data-page-node-id="Oym7m4HGlFCubTk6ys9wrJ">将对已勾选的 <b id="kidsCount" data-page-node-id="CBch4cR7HW2NYbEm6Q0oDJ">0</b><span id="kidsNoun"> 条媒资</span>生效</div>
     </div>
@@ -576,6 +597,14 @@
           </div>
           <div class="time-hint">单位：秒（s），可填写正整数或小数，例如 30s、2.5s</div>
         </div>
+      </div>
+      <div class="inherit-block">
+        <div class="inherit-label">是否默认继承全部层级 <span class="inherit-badge">电视剧系列/季/集</span></div>
+        <div class="radio-row">
+          <label><input type="radio" name="inheritTime" value="是" checked>是</label>
+          <label><input type="radio" name="inheritTime" value="否">否</label>
+        </div>
+        <div class="inherit-hint">选择「是」时，所填字段将自动继承到所选媒资的全部下级层级；选择「否」则仅作用于当前勾选层级。</div>
       </div>
       <div class="fill-count">将对已勾选的 <b id="timeCount">0</b><span id="timeNoun"> 条媒资</span>生效</div>
     </div>
@@ -621,12 +650,13 @@
   function currentActor() {return {account: localStorage.getItem('prototypeAccount') || 'bo23.wen', name: localStorage.getItem('prototypeName') || '文博'};}
   function renderActor(){const a=currentActor();document.getElementById('actorButton').textContent=a.account+'（'+a.name+'） ▾';}
   function setActor(){const a=currentActor(),account=prompt('请输入当前账号',a.account);if(account===null)return;const name=prompt('请输入当前姓名',a.name);if(name===null)return;if(!account.trim()||!name.trim()){toast('账号和姓名不能为空','error');return;}localStorage.setItem('prototypeAccount',account.trim());localStorage.setItem('prototypeName',name.trim());renderActor();}
-  function recordChange(id,field,value) {
+  function recordChange(id,field,value,inherit) {
     const item = changes[id] || (changes[id]={values:{},logs:[]});
     item.values[field]=value;
     const actor=currentActor();
     const label=field==='是否儿童内容'?'儿童内容':field;
-    item.logs.unshift({person:actor.account+'（'+actor.name+'）',field:label,value:value,situation:'【'+label+'】字段填入'+value,reason:'【'+label+'】字段批量填值',time:new Date().toLocaleString('zh-CN',{hour12:false}).replaceAll('/','-')});
+    const inh = inherit ? '，继承全部层级：'+inherit : '';
+    item.logs.unshift({person:actor.account+'（'+actor.name+'）',field:label,value:value,inherit:inherit||'',situation:'【'+label+'】字段填入'+value+inh,reason:'【'+label+'】字段批量填值',time:new Date().toLocaleString('zh-CN',{hour12:false}).replaceAll('/','-')});
     localStorage.setItem(LOG_KEY,JSON.stringify(changes));
     const media=MEDIA.find(m=>m.id===id);if(media)localStorage.setItem('prototypeLastProvider',media.provider);
   }
@@ -669,7 +699,8 @@
   function formatLog(x){
     const label=x.field||((x.situation||'').startsWith('是否儿童内容')?'儿童内容':'合作伙伴');
     const value=x.value||(x.situation||'').split(' → ').pop();
-    return {person:(x.person||'').replace(/^ex_hansheng\.mo/, 'bo23.wen'),situation:'【'+label+'】字段填入'+value,reason:'【'+label+'】字段批量填值',time:x.time};
+    const inh=x.inherit?('，继承全部层级：'+x.inherit):'';
+    return {person:(x.person||'').replace(/^ex_hansheng\.mo/, 'bo23.wen'),situation:'【'+label+'】字段填入'+value+inh,reason:'【'+label+'】字段批量填值',time:x.time};
   }
   function openLog(){if(!selectedMedia)return;const logs=(changes[selectedMedia.id]||{}).logs||[];document.getElementById('logBody').innerHTML=logs.map(raw=>{const x=formatLog(raw);return '<tr><td>'+esc(x.person)+'</td><td>'+esc(x.situation)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.time)+'</td></tr>'}).join('')||'<tr><td colspan="4" class="empty-log">暂无媒资操作日志</td></tr>';showMask('maskLog');}
   function closeLog(){closeFill('maskLog');}
@@ -862,6 +893,7 @@
       document.getElementById('partnerCount').textContent = n;
       resetPartnerMode();                  // 打开时不预选任何选项，由用户自行选择
       document.getElementById('partnerInput').value = '';
+      resetInherit('inheritPartner');
       showMask('maskPartner');
     } else if (type === 'headTime' || type === 'tailTime') {
       currentTimeType = type;
@@ -871,15 +903,25 @@
       document.getElementById('timeTipText').textContent = '该操作将把所选媒资的【' + field + '】字段统一填充为下方输入的值，原有值将被覆盖。';
       document.getElementById('timeCount').textContent = n;
       document.getElementById('timeInput').value = '';
+      resetInherit('inheritTime');
       syncTimeBtn();
       showMask('maskTime');
     } else {
       document.getElementById('kidsCount').textContent = n;
       // 预填充「否」
       document.querySelectorAll('input[name=kidsVal]').forEach(r => { r.checked = (r.value === '否'); });
+      // 继承层级：预填充「是」
+      resetInherit('inheritKids');
       syncKidsBtn();
       showMask('maskKids');
     }
+  }
+  /* 继承层级 radio 预填充「是」 */
+  function resetInherit(name) {
+    document.querySelectorAll('input[name=' + name + ']').forEach(function (r) { r.checked = (r.value === '是'); });
+  }
+  function getInherit(name) {
+    return (document.querySelector('input[name=' + name + ']:checked') || {}).value || '是';
   }
   function showMask(id) {
     document.getElementById(id).classList.add('show');
@@ -938,26 +980,29 @@
         val = document.getElementById('partnerInput').value.trim();
         if (!val) return;
       }
-      selectedMediaIds().forEach(id=>recordChange(id,'合作伙伴',mode==='auto' ? (MEDIA.find(m=>m.id===id)||{}).provider || val : val));
+      const inherit = getInherit('inheritPartner');
+      selectedMediaIds().forEach(id=>recordChange(id,'合作伙伴',mode==='auto' ? (MEDIA.find(m=>m.id===id)||{}).provider || val : val,inherit));
       const n = getChecked().length;
       closeFill('maskPartner');
-      toast('批量填值成功：已将 ' + n + noun + '的【合作伙伴】覆盖为「' + val + '」');
+      toast('批量填值成功：已将 ' + n + noun + '的【合作伙伴】覆盖为「' + val + '」（继承全部层级：' + inherit + '）');
     } else if (type === 'headTime' || type === 'tailTime') {
       const num = parseTimeVal();
       if (num === null) { toast('请输入有效的时间（非负秒数），例如 30s', 'error'); return; }
       const field = type === 'headTime' ? '片头时间' : '片尾时间';
       const val = num + 's';
-      selectedMediaIds().forEach(id=>recordChange(id,field,val));
+      const inherit = getInherit('inheritTime');
+      selectedMediaIds().forEach(id=>recordChange(id,field,val,inherit));
       const n = getChecked().length;
       closeFill('maskTime');
-      toast('批量填值成功：已将 ' + n + noun + '的【' + field + '】覆盖为「' + val + '」');
+      toast('批量填值成功：已将 ' + n + noun + '的【' + field + '】覆盖为「' + val + '」（继承全部层级：' + inherit + '）');
     } else {
       const val = (document.querySelector('input[name=kidsVal]:checked') || {}).value;
       if (!val) return;
-      selectedMediaIds().forEach(id=>recordChange(id,'是否儿童内容',val));
+      const inherit = getInherit('inheritKids');
+      selectedMediaIds().forEach(id=>recordChange(id,'是否儿童内容',val,inherit));
       const n = getChecked().length;
       closeFill('maskKids');
-      toast('批量填值成功：已将 ' + n + noun + '的【是否儿童内容】覆盖为「' + val + '」');
+      toast('批量填值成功：已将 ' + n + noun + '的【是否儿童内容】覆盖为「' + val + '」（继承全部层级：' + inherit + '）');
     }
   }
 
