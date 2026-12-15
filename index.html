@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="sHm4PdEdlQCH6dNxyJxHFI"><head data-page-node-id="p7uIqRnsYX5pvQ6nM3kMyN">
+<meta charset="UTF-8" data-page-node-id="w9h6YVZuW6Y2aJekOmB1KJ">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="CoChE9fhljI9YLXzhT6i30">
+<title>内容商媒资管理 - 批量填值原型</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; font-size:14px; color:#333; background:#f0f2f5; }
+
+  /* ========== 布局 ========== */
+  .layout { display:flex; min-height:100vh; }
+  .sidebar { width:200px; background:#001529; color:rgba(255,255,255,.65); flex-shrink:0; overflow-y:auto; }
+  .logo { display:flex; align-items:center; gap:8px; padding:16px 14px; color:#fff; font-size:16px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,.08); }
+  .menu-item { padding:0 16px; height:44px; line-height:44px; cursor:pointer; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .menu-item:hover { color:#fff; }
+  .menu-item.active { background:#1890ff; color:#fff; }
+  .menu-group { padding:0 16px; height:44px; line-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .menu-group:hover { color:#fff; }
+  .menu-group .arrow { margin-left:auto; font-size:10px; }
+  .submenu { background:rgba(0,0,0,.25); }
+  .submenu .menu-item { padding-left:38px; height:38px; line-height:38px; font-size:13px; }
+
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .topbar { height:48px; background:#fff; display:flex; align-items:center; padding:0 24px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .breadcrumb { color:#999; font-size:13px; margin-left:16px; }
+  .breadcrumb b { color:#333; font-weight:normal; }
+  .breadcrumb .crumb-link { color:#1890ff; cursor:pointer; }
+  .breadcrumb .crumb-link:hover { text-decoration:underline; }
+  .content { flex:1; padding:16px 24px; }
+
+  /* ========== 内容商信息头 ========== */
+  .provider-card { background:#fff; border-radius:6px; padding:20px 24px 0; margin-bottom:16px; }
+  .provider-head { display:flex; gap:20px; align-items:flex-start; }
+  .provider-logo { width:120px; height:100px; background:#0e2a4a; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#d8b45c; font-size:34px; font-weight:bold; letter-spacing:2px; flex-shrink:0; }
+  .provider-info h2 { font-size:20px; margin-bottom:10px; }
+  .tag { display:inline-block; background:#e6f4ff; color:#1890ff; border:1px solid #91caff; border-radius:3px; font-size:12px; padding:1px 8px; margin-right:8px; }
+  .provider-info .desc { color:#999; font-size:13px; margin-top:8px; }
+  .stats-row { display:flex; margin-top:20px; border-top:1px solid #f0f0f0; }
+  .stat-item { flex:1; text-align:center; padding:16px 0; border-right:1px solid #f0f0f0; }
+  .stat-item:last-child { border-right:none; }
+  .stat-item .label { color:#999; font-size:13px; margin-bottom:8px; }
+  .stat-item .val { font-size:18px; font-weight:bold; color:#333; }
+
+  /* ========== Tabs ========== */
+  .page-tabs { display:flex; gap:32px; background:#fff; border-radius:6px 6px 0 0; padding:0 24px; border-bottom:1px solid #f0f0f0; }
+  .page-tab { padding:14px 2px; cursor:pointer; color:#666; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .page-tab.active { color:#1890ff; border-bottom-color:#1890ff; font-weight:bold; }
+
+  /* ========== 媒资管理卡片 ========== */
+  .card { background:#fff; border-radius:0 0 6px 6px; padding:20px 24px; }
+  .filter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 40px; align-items:end; }
+  .filter-item { display:flex; align-items:center; gap:8px; }
+  .filter-item label { color:#666; font-size:13px; white-space:nowrap; width:88px; text-align:right; flex-shrink:0; }
+  .filter-item select, .filter-item input { flex:1; height:32px; border:1px solid #d9d9d9; border-radius:4px; padding:0 8px; font-size:13px; color:#666; outline:none; min-width:0; }
+  .filter-item .combo { flex:1; display:flex; gap:0; min-width:0; }
+  .filter-item .combo select { flex:0 0 90px; border-radius:4px 0 0 4px; }
+  .filter-item .combo input { border-radius:0 4px 4px 0; border-left:none; }
+  .filter-btns { display:flex; justify-content:flex-end; gap:12px; grid-column:2 / 4; }
+
+  /* ========== 按钮 ========== */
+  .btn { height:32px; padding:0 16px; border-radius:4px; border:1px solid #d9d9d9; background:#fff; cursor:pointer; font-size:13px; color:#333; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .btn:hover { color:#1890ff; border-color:#91caff; }
+  .btn-primary { background:#1890ff; border-color:#1890ff; color:#fff; }
+  .btn-primary:hover { background:#40a9ff; border-color:#40a9ff; color:#fff; }
+  .btn.disabled, .btn.disabled:hover { background:#f5f5f5; border-color:#d9d9d9; color:#bbb; cursor:not-allowed; }
+  /* 一键下线：选中媒资后红色亮起 */
+  .btn-danger { background:#ff4d4f; border-color:#ff4d4f; color:#fff; }
+  .btn-danger:hover { background:#ff7875; border-color:#ff7875; color:#fff; }
+  .btn .caret { font-size:10px; }
+
+  /* ========== 工具栏 ========== */
+  .toolbar { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; align-items:center; }
+
+  /* ========== 更多操作下拉 ========== */
+  .dropdown { position:relative; }
+  .dropdown-menu {
+    position:absolute; top:36px; left:0; z-index:100;
+    background:#fff; border:1px solid #f0f0f0; border-radius:4px;
+    box-shadow:0 6px 16px rgba(0,0,0,.12);
+    padding:4px 0; min-width:150px; display:none;
+  }
+  .dropdown.open .dropdown-menu { display:block; }
+  .menu-opt { position:relative; }
+  .menu-opt-item {
+    height:34px; line-height:34px; padding:0 16px; font-size:13px; color:#333;
+    cursor:pointer; display:flex; align-items:center; justify-content:space-between; white-space:nowrap;
+  }
+  .menu-opt-item:hover { background:#e6f4ff; color:#1890ff; }
+  .menu-opt-item .sub-arrow { font-size:11px; color:#bbb; margin-left:20px; }
+  .menu-opt-item:hover .sub-arrow { color:#1890ff; }
+  .dd-submenu {
+    position:absolute; left:100%; top:-5px; z-index:101;
+    background:#fff; border:1px solid #f0f0f0; border-radius:4px;
+    box-shadow:0 6px 16px rgba(0,0,0,.12);
+    padding:4px 0; min-width:140px; display:none;
+  }
+  .menu-opt:hover > .dd-submenu, .menu-opt:focus-within > .dd-submenu { display:block; }
+  .dd-submenu .menu-opt-item { height:32px; line-height:32px; }
+
+  /* ========== 表格 ========== */
+  table.grid { width:100%; border-collapse:collapse; margin-top:16px; font-size:13px; }
+  table.grid th { background:#fafafa; color:#666; font-weight:normal; text-align:left; padding:10px 12px; border-bottom:1px solid #f0f0f0; white-space:nowrap; }
+  table.grid td { padding:12px; border-bottom:1px solid #f0f0f0; white-space:nowrap; vertical-align:middle; }
+  table.grid tbody tr:hover td { background:#fafafa; }
+  .media-cell { display:flex; align-items:center; gap:10px; }
+  .thumb { width:80px; height:46px; border-radius:4px; background:#1b2432; color:#fff; font-size:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; position:relative; overflow:hidden; }
+  .thumb .jf { color:#d8b45c; font-weight:bold; font-size:14px; }
+  .media-meta .t { color:#333; margin-bottom:4px; }
+  .media-meta .sub { color:#999; font-size:12px; word-break:break-all; white-space:normal; max-width:340px; }
+  .status-tag { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 10px; border-radius:3px; font-size:12px; cursor:pointer; }
+  .status-online { background:#f6ffed; border:1px solid #b7eb8f; color:#52c41a; }
+  .op-link { color:#1890ff; cursor:pointer; margin-right:12px; }
+  .op-link:hover { text-decoration:underline; }
+  .op-link.danger { color:#ff4d4f; }
+
+  .pager { display:flex; justify-content:flex-end; align-items:center; gap:10px; padding-top:16px; color:#666; font-size:13px; }
+  .pg { min-width:26px; height:26px; border:1px solid #d9d9d9; border-radius:3px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; }
+  .pg.active { background:#1890ff; border-color:#1890ff; color:#fff; }
+
+  /* 已选数量提示 */
+  .sel-tip { font-size:12px; color:#999; margin-left:auto; }
+  .sel-tip b { color:#1890ff; font-weight:normal; }
+
+  /* ========== 弹窗 ========== */
+  .mask { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; z-index:500; overflow-y:auto; padding:80px 0; }
+  .mask.show { display:flex; }
+  .modal { width:480px; max-width:92vw; background:#fff; border-radius:8px; padding:0; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid #f0f0f0; }
+  .modal-head h3 { font-size:16px; }
+  .modal-close { border:none; background:none; font-size:18px; color:#999; cursor:pointer; }
+  .modal-body { padding:20px 24px; }
+  .modal-foot { display:flex; justify-content:flex-end; gap:12px; padding:12px 24px 20px; }
+  .modal-tip { display:flex; gap:8px; background:#e6f4ff; border:1px solid #91caff; border-radius:4px; padding:10px 12px; font-size:12px; color:#555; line-height:1.8; margin-bottom:18px; }
+  .modal-tip.warn { background:#fff7e6; border-color:#ffd591; }
+  .modal-tip .ico { flex-shrink:0; width:16px; height:16px; border-radius:50%; background:#1890ff; color:#fff; font-size:11px; text-align:center; line-height:16px; margin-top:4px; }
+  .modal-tip.warn .ico { background:#fa8c16; }
+  .form-row { display:flex; align-items:flex-start; gap:8px; margin-bottom:6px; }
+  .form-row label { width:110px; text-align:right; color:#333; font-size:13px; padding-top:6px; flex-shrink:0; }
+  .form-row label .req { color:#ff4d4f; margin-right:2px; }
+  .form-ctrl { flex:1; }
+  .form-ctrl input[type=text], .form-ctrl select { width:100%; height:32px; border:1px solid #d9d9d9; border-radius:4px; padding:0 8px; font-size:13px; outline:none; }
+  .form-ctrl input[type=text]:focus, .form-ctrl select:focus { border-color:#1890ff; }
+  .radio-row { display:flex; gap:24px; height:32px; align-items:center; }
+  .radio-row label { display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; }
+  .fill-count { font-size:12px; color:#999; margin-left:118px; margin-top:-2px; }
+  .fill-count b { color:#1890ff; font-weight:normal; }
+  /* 时间填值：数字输入 + 单位 s */
+  .time-input-wrap { display:flex; align-items:center; gap:8px; }
+  .time-input-wrap input { flex:0 0 220px; height:32px; border:1px solid #d9d9d9; border-radius:4px; padding:0 10px; font-size:13px; outline:none; }
+  .time-input-wrap input:focus { border-color:#1890ff; }
+  .time-unit { color:#555; font-size:13px; }
+  .time-hint { font-size:12px; color:#999; margin-top:6px; }
+
+  /* 模式选择卡片（弹窗内） */
+  .opt-group { margin-top: 4px; }
+  .opt-card { border:1px solid #d9d9d9; border-radius:6px; padding:12px 14px; margin-bottom:10px; cursor:pointer; display:flex; gap:10px; transition:.15s; }
+  .opt-card:hover { border-color:#91caff; }
+  .opt-card.selected { border-color:#1890ff; background:#f0f8ff; box-shadow:0 0 0 2px rgba(24,144,255,.12); }
+  .opt-card input { margin-top:3px; flex-shrink:0; }
+  .opt-card .t { font-weight:bold; font-size:14px; color:#333; margin-bottom:4px; }
+  .opt-card .d { font-size:12px; color:#999; line-height:1.6; }
+  .partner-input-row { display:none; margin:4px 0 10px; }
+  .partner-input-row.show { display:block; }
+  .partner-input-row input { width:100%; height:32px; border:1px solid #d9d9d9; border-radius:4px; padding:0 10px; font-size:13px; outline:none; }
+  .partner-input-row input:focus { border-color:#1890ff; }
+
+  /* ========== Toast ========== */
+  #toastWrap { position:fixed; top:72px; left:50%; transform:translateX(-50%); z-index:999; display:flex; flex-direction:column; gap:10px; width:520px; max-width:90vw; }
+  .toast { display:flex; align-items:flex-start; gap:10px; background:#fff; border-radius:6px; padding:12px 16px; box-shadow:0 6px 16px rgba(0,0,0,.18); animation:slideIn .25s ease; font-size:13px; line-height:1.7; }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-12px);} to { opacity:1; transform:translateY(0);} }
+  .toast.error { background:#fff2f0; border:1px solid #ffccc7; color:#a8071a; }
+  .toast.success { background:#f6ffed; border:1px solid #b7eb8f; color:#389e0d; }
+
+  #pageQuery .query-card {padding:28px 30px}
+  body.query-active .sidebar {width:clamp(220px,15.5vw,318px)}body.query-active .sidebar .menu-item,body.query-active .sidebar .menu-group {font-size:16px;height:54px;line-height:54px}body.query-active .sidebar .submenu .menu-item {height:50px;line-height:50px}
+  body.query-active .topbar {height:140px;position:relative;align-items:flex-start;padding-top:29px;font-size:22px}body.query-active .breadcrumb {position:absolute;left:0;right:0;top:80px;height:60px;margin:0;padding:18px 30px;border-top:1px solid #f5f5f5;font-size:16px}body.query-active .content {padding:20px}
+  .query-filters {display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:18px 20px;align-items:center}
+  .actor-button {margin-left:auto;order:2;background:none;border:0;color:#666;cursor:pointer;font:inherit}.actor-button:hover {color:#1890ff}
+  .query-filters label {display:flex;align-items:center;gap:8px;white-space:nowrap;color:#555}.query-filters label:nth-child(4n+1){justify-content:flex-end}
+  .query-filters input,.query-filters select {min-width:0;flex:1;height:40px;border:1px solid #d9d9d9;border-radius:4px;padding:0 10px;color:#666;font:inherit}
+  .query-actions {grid-column:2 / 5}.query-actions .btn {height:40px;font-size:14px;padding:0 20px}
+  .query-toolbar {gap:12px;margin-bottom:22px}.query-toolbar .btn {height:40px;font-size:14px;padding:0 18px}.query-toolbar select {height:40px;min-width:300px;border:1px solid #d9d9d9;border-radius:4px;color:#999;padding:0 12px;font:inherit}
+  .query-table-wrap {overflow-x:auto}.query-table-wrap .grid {min-width:1380px;table-layout:auto;margin-top:0}.query-table-wrap th,.query-table-wrap td {padding:18px 12px!important;font-size:14px}.query-table-wrap th {background:#fafafa}.query-table-wrap td {max-width:350px;overflow:hidden;text-overflow:ellipsis}.query-table-wrap th:first-child,.query-table-wrap td:first-child {width:50px;text-align:center}.query-table-wrap th:nth-child(2){min-width:310px}.query-table-wrap th:nth-child(4){min-width:270px}.query-table-wrap th:nth-child(5){min-width:310px}
+  #pageQuery .pager {justify-content:flex-end;gap:12px;padding:20px 0 4px;color:#888}.query-pg {border:1px solid #d9d9d9;border-radius:4px;padding:5px 9px;cursor:pointer}.query-pg.active {border-color:#4096ff;color:#4096ff}
+  .detail-modal {width:min(85vw,1500px);max-width:none}.detail-scroll {padding:18px 20px;max-height:70vh;overflow:auto}.detail-crumb {color:#999;margin-bottom:36px}
+  .section-head {background:linear-gradient(90deg,#6674e0,#a34ee9);color:#fff;padding:18px 28px;border-radius:6px 6px 0 0;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  .detail-section {padding:24px 36px 34px;background:#fff;border:1px solid #eee;margin-bottom:24px;color:#666}.detail-section strong {display:block;color:#333;margin-bottom:28px}.detail-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
+  .log-icon {background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer}.log-icon:hover {opacity:.7}.log-mask {z-index:600;padding-top:10vh}.log-modal {width:min(70vw,1050px);max-width:none}.log-modal .modal-body {padding:24px 28px 30px}.log-modal .grid {min-width:800px;margin-top:0}.empty-log {text-align:center!important;color:#aaa}.detail-modal .modal-foot {border-top:1px solid #eee;padding:12px 24px}
+</style>
+<style id="__dm_no_drag_style__">* { -webkit-user-drag: none !important; }</style><style id="__dm_bindable_badge_style__">[data-sp-bindable="database"]{outline:1px dashed #0088ff;outline-offset:2px;border-radius:4px;}[data-sp-bindable="database"] *{pointer-events:none !important;transition:none !important;animation:none !important;}[data-sp-bindable="database"]{transition:none !important;animation:none !important;}</style></head>
+<body data-page-node-id="elW0FR8LEEieflyRUOlkZ9" style="">
+
+<div class="layout" data-page-node-id="WeRCGirxtaRiEyCfVxxQ7P">
+  <!-- 左侧导航（与媒资库一致） -->
+  <div class="sidebar" data-page-node-id="qICH19T9CngRY8GkxQs9rj">
+    <div class="logo" data-page-node-id="eRgZELwskEi0AoAeFlX9FP">海外媒资</div>
+    <div class="menu-item" data-page-node-id="3j6LjLSjmluQOomb9zi69G">Dashboard</div>
+    <div class="menu-group" data-page-node-id="m9TaHFprYSCvkM6oNuP8pI">推荐管理 <span class="arrow" data-page-node-id="RiAcAByAR5kSKiJosXvUyl">▾</span></div>
+    <div class="menu-group" data-page-node-id="PPN3oJqd2ZAwFbvu3NjyKP">媒资管理 <span class="arrow" data-page-node-id="08c96ZyWaAFn6Xo90LIAPX">▴</span></div>
+    <div class="submenu" data-page-node-id="SpC1ze7CZIliH6U1KqdzDe">
+      <div class="menu-item" data-page-node-id="BERkFuQDBYsghFFIGpl6ZK">演员库</div>
+      <div class="menu-item active" data-page-node-id="kXT7V47wg4jOO45DoRtrE9">媒资库</div>
+      <div class="menu-item" id="navQuery" onclick="showQuery()">⌕　媒资查询</div>
+      <div class="menu-item" data-page-node-id="k6dzKETLVm01Ob9jQm3hDS">字幕管理</div>
+      <div class="menu-item" data-page-node-id="JCkwHRFS7NKlfso1IoXLd7">制图管理</div>
+      <div class="menu-group" style="padding-left:38px;" data-page-node-id="jbeREiCudDOxX3e2WDJ4pB">本地化管理 <span class="arrow" data-page-node-id="QnWnCOA3rITKBFK8BzlfM8">▾</span></div>
+    </div>
+    <div class="menu-group" data-page-node-id="rlCNwMRMShMrqCA1QPmeVO">标签管理 <span class="arrow" data-page-node-id="P9hhcp9GcTC1rprEp5kWou">▾</span></div>
+    <div class="menu-group" data-page-node-id="Jl8hfvKqIH5RvPDgljU5Qa">数据管理 <span class="arrow" data-page-node-id="G71O03XTdpFA1bxRlrm3Ll">▾</span></div>
+    <div class="menu-group" data-page-node-id="uWj33VBp6aXj3jEG9k1yMH">Feed管理 <span class="arrow" data-page-node-id="tWQO0NdFbNrJYyFvfdEttC">▾</span></div>
+    <div class="menu-group" data-page-node-id="RQIoJZ5dv5BuCYzQKOa6t6">搜索管理 <span class="arrow" data-page-node-id="dvJKHtEUGQIHKfmFbTWfcf">▾</span></div>
+  </div>
+
+  <div class="main" data-page-node-id="ZaKhoqCkCCNsG3bHm4cEd4">
+    <div class="topbar" data-page-node-id="aHY2zD1b7OmlHzjepXysdQ">
+      <span data-page-node-id="pkUUh6hdjBmSI1CAB2tynu">☰</span><button id="actorButton" class="actor-button" onclick="setActor()" title="设置当前演示账号"></button>
+      <span class="breadcrumb" id="breadcrumb" data-page-node-id="ViavVNJKSgmIdGBhfOQRez">首页 / 媒资管理 / <b data-page-node-id="Hcrta1gokk72xY4rK5xnWQ">媒资库</b></span>
+    </div>
+
+    <div class="content" data-page-node-id="CU7b9ALlQAvRx8EBVBXBFm">
+
+      <!-- ========== 页面二：内容商媒资管理（点击「管理」进入） ========== -->
+      <div id="pageDetail" style="display:none;">
+      <!-- 内容商信息头 -->
+      <div class="provider-card" data-page-node-id="OnRJVSjPSBgJ8xbGWDjCFr">
+        <div class="provider-head" data-page-node-id="DSFkxGhR9xob6O9vtqs0tC">
+          <div class="provider-logo" id="providerLogo" data-page-node-id="qCsqu4GziN1er8rkH68j3t">JF</div>
+          <div class="provider-info" data-page-node-id="OBQZbDwZulorEpQjMxPwvQ">
+            <h2 id="providerName" data-page-node-id="vLqYdBFlsX8RTcDLuYSA1W">Judge Faith</h2>
+            <div data-page-node-id="80W5T1Zfr4FiBiGLiyoQ8w"><span class="tag" data-page-node-id="HHnOWGAMAew2lvkocxW9Be">全球</span></div>
+            <div class="desc" data-page-node-id="7tmbER1kDqnSfxOfXBlza7">无</div>
+          </div>
+        </div>
+        <div class="stats-row" data-page-node-id="P9HOeuYM9zVmEAln8qt5Gi">
+          <div class="stat-item" data-page-node-id="kJBBTuxD3qEJ9NLp9nBAnR"><div class="label" data-page-node-id="qlUwJ53EEPq71hngpBGVjn">今日入库媒资数</div><div class="val" data-page-node-id="xnCFhDqzQmzfKCAzwBzlqr">0</div></div>
+          <div class="stat-item" data-page-node-id="159eInZJ0LArFDBPB4BMDs"><div class="label" data-page-node-id="E5Fe3NyfP2FF3Y3cPXurPo">已入库媒资总数</div><div class="val" data-page-node-id="xE6wP6CqXETBgpB8YVwXPc">3</div></div>
+          <div class="stat-item" data-page-node-id="6jKRvuRCwzH3mhzEZDLHVd"><div class="label" data-page-node-id="CgTGEsSIPNvGBZiHcdkQvZ">有效媒资数</div><div class="val" data-page-node-id="aaBquGXDku2GFxzqrRAzEe">3</div></div>
+          <div class="stat-item" data-page-node-id="zCZeSWJ3TBipxPqsNTQAmK"><div class="label" data-page-node-id="XTzpxfIv1mH90XPa1tdeVo">失效媒资数</div><div class="val" data-page-node-id="NPGRI5DkVvZfvFRxbUYQDP">0</div></div>
+          <div class="stat-item" data-page-node-id="nfE1Ed35KAPuUL81fy6LJM"><div class="label" data-page-node-id="uPzHQsizrTI6BMiTKBBsQa">媒资生效率</div><div class="val" data-page-node-id="dn3xMuolTHsEr3TwdFmraF">100.00%</div></div>
+          <div class="stat-item" data-page-node-id="Us7ablc2TOMYRs5FH4tj7f"><div class="label" data-page-node-id="bEZetBGWykQqcHs1QR5Vks">播放形式</div><div class="val" data-page-node-id="Nw6sUaqMTwChU9xXhhEBI6">URL</div></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="page-tabs" data-page-node-id="2FiNYT9e7P6C21y8lEPK39">
+        <div class="page-tab" data-page-node-id="hPxEKRD2ez5bJze9FQJVR3">数据映射</div>
+        <div class="page-tab active" data-page-node-id="xOrZRyrAjJZv6eXrfHVSFc">媒资管理</div>
+      </div>
+
+      <div class="card" data-page-node-id="b9Z7HM5nGJMSyEmyRNACZ5">
+        <!-- 筛选区 -->
+        <div class="filter-grid" data-page-node-id="lnz162qZqpVBC8zfCDo6XY">
+          <div class="filter-item" data-page-node-id="p7n6l1wziYP7rha5FG10YT"><label data-page-node-id="mLbejFpEXg61XniScu2crG">名称:</label><div class="combo" data-page-node-id="r2YnNmpPhWiV9Xv5kDEkHC"><select data-page-node-id="tTDUnhei0U8YUODw3EboIP"><option data-page-node-id="HMLNRyy6BKPEB9hbmsFNCq">名称</option></select><input placeholder="请输入名称" data-page-node-id="BDoykSaSBvFcENMYLvIEzj"></div></div>
+          <div class="filter-item" data-page-node-id="HSjWAcc0ZUWgm4VCPxKVmB"><label data-page-node-id="c2P87lySBdDlX6m2f9HWUl">上映国家:</label><select data-page-node-id="XVOGn3Fm0Ge9u1LRq0dmNi"><option data-page-node-id="3KA8IzYhsrcPIbwpFlGHFy">请选择上映国家</option></select></div>
+          <div class="filter-item" data-page-node-id="EMX4xefuHtXHTvVIfFcJvH"><label data-page-node-id="DBTyDZZ6etEFYwz9hZqMrL">播放形式:</label><select data-page-node-id="RzSvteCu29HQjAo7hWbgBy"><option data-page-node-id="6lUKqUhNvHZYRG3WU4T02I">请选择播放形式</option></select></div>
+          <div class="filter-item" data-page-node-id="3T4tF93UMlz0vWhaACTwli"><label data-page-node-id="YfPA59O3oiAtRUGdT8uATD">媒资分类:</label><select data-page-node-id="wHJwAAzAPFlNbHLut0DndG"><option data-page-node-id="uOvvrX72HBT5s0M8FCXETf">请选择分类</option></select></div>
+          <div class="filter-item" data-page-node-id="YsdF3tgKjLEq8enlzM41mw"><label data-page-node-id="4XFdp7DrGQu0mhaKQUJZhT">媒资类型:</label><select data-page-node-id="odUsL9XAHPH3OHH37dOe5f"><option data-page-node-id="PtpSWscySCwIA6VPhTb9GE">请选择类型</option></select></div>
+          <div class="filter-item" data-page-node-id="1tzl603BbQ4rg7B4VsRpAh"><label data-page-node-id="YuHZdRpdm2uGCSeSA8Gzoy">合作伙伴:</label><select data-page-node-id="LwnoFmFyNmgGDGJQvJ27i0"><option data-page-node-id="htSKnB4oz593mC8nt5LSde">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="zfDkpj1Pcpkq8nfjPLcSTK"><label data-page-node-id="OkApXIkzUpBQOmix5dSuDF">媒资层级:</label><select data-page-node-id="RQYZFnG6D4FaHpzkR4R4NF"><option data-page-node-id="yaL2JaZXTSGPABP4inyEIU">请选择媒资层级</option></select></div>
+          <div class="filter-item" data-page-node-id="vIsOQ6YycdEEhsDvJ3P3JH"><label data-page-node-id="PbCFF8oon1AkccgbhsxZHG">人工标签:</label><input placeholder="请输入" data-page-node-id="JyJJOmKt8iLDoMVsFNLXDL"></div>
+          <div class="filter-item" data-page-node-id="nt7NFTss9sPOYD9gpPAlRV"><label data-page-node-id="kMgAjFetwB2wngxchYqftm">媒资状态:</label><select data-page-node-id="c6IaEuADX2yJ4zxx5aW7xB"><option data-page-node-id="iYUn0Yhm15JO01YyRuA3PB">请选择媒资状态</option></select></div>
+          <div class="filter-item" data-page-node-id="oU64IpictJY5hfmuZyfg5O"><label data-page-node-id="FITcctLjaTz4XvnemAfAm3">部署状态:</label><select data-page-node-id="619HdnTVoiB0OrM55KnvR4"><option data-page-node-id="RNsD7kRP0UGXmYwEZ56u2b">请选择部署状态</option></select></div>
+          <div class="filter-item" data-page-node-id="3tS3D30FZL0Rn5RCwcmeoZ"><label data-page-node-id="UMtNSSBLu8fu5kAWDiqUKu">生产国家:</label><select data-page-node-id="x4G3U9WvaWtYNnU0FRN0aJ"><option data-page-node-id="bXQRcUVFp0PdKuZTPaLXG5">请选择生产国家</option></select></div>
+          <div class="filter-item" data-page-node-id="jzElS5kkhSxmbLuhXYVGay"><label data-page-node-id="NJFzhvViqYw3NZh7MRG8o5">使用TCL SSAI:</label><select data-page-node-id="ntCZyFAOhUANe8Md1aYeu9"><option data-page-node-id="sqAkLssbtqZYTwGBDMCVw5">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="D62NBI8cCn8ZWEehB110JA"><label data-page-node-id="4AEBQxc4tAOUasHz77imsO">语言:</label><select data-page-node-id="3auLIrtDD5V3lq5AFkMZrA"><option data-page-node-id="bUpzykRwJoh3I7tzpGjvvI">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="sAnuAX6I6FU7POdIz93C75"><label data-page-node-id="NJ1UYkSiR4kAXlhNCIDHxq">字幕语言:</label><select data-page-node-id="UDWloLySJ9iNJebppE1sfp"><option data-page-node-id="ACzlY44qwd3LfvHvEQpIRU">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="rGvrHoDAE4iLNs4TRpHNy0"><label data-page-node-id="WSqAMy9LlyEHV6cFeEU2hg">支持画中画:</label><select data-page-node-id="lhTiba910mbX5nGBePST23"><option data-page-node-id="wPoQLYZJWWoIZOBNJMDEhm">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="yGxYqN2mvjhqb6Rqxc32qk"><label data-page-node-id="evUqsA9CuWjQEKVelwErgL">是否DRM:</label><select data-page-node-id="FnAAImRbZF9rntqXVMgGlj"><option data-page-node-id="he6ramxAvfrRy5xRCqlgcJ">请选择</option></select></div>
+          <div class="filter-item" data-page-node-id="RLIjKBHt7nAv8HUBMGSznC"><label data-page-node-id="OigcckErSTfesHMFyJbESw">媒资审核状态:</label><select data-page-node-id="fM70Tcxw5UvCXFTbuP08rF"><option data-page-node-id="3YQnkgChwfqgG5YkpGScPE">请选择</option></select></div>
+          <div class="filter-btns" data-page-node-id="ZCHxISDZqeiYe1vuCLMXaS">
+            <button class="btn btn-primary" data-page-node-id="GUoH7PM539eXwwOsGsiuKq">查 询</button>
+            <button class="btn" data-page-node-id="TKt7Mh3LAYlwJerdoDFwoi">重 置</button>
+          </div>
+        </div>
+
+        <!-- 工具栏：批量上传短视频（恢复原按钮） + 批量填值（一键下线左侧新增） -->
+        <div class="toolbar" data-page-node-id="hkZ9MRSGEZDyhCAcLeCaJx">
+          <button class="btn btn-primary">添加媒资</button>
+          <button class="btn btn-primary" data-page-node-id="EmXccFLXHVRrNjDoxrIZk6" onclick="toast('已触发：批量上传短视频（原型演示）')">批量上传短视频</button>
+
+          <button class="btn" data-page-node-id="qgDB1cN8okaoeP9fXwinAU">下载</button>
+          <select style="height:32px;border:1px solid #d9d9d9;border-radius:4px;padding:0 8px;color:#999;min-width:160px;" data-page-node-id="dB41D0tUpRgKfNdwW5tqML"><option data-page-node-id="ITpW034Q3hSudCQKC1Bpv4">选择本地化语言</option></select>
+          <button class="btn btn-primary" data-page-node-id="1eZvRXX6fpUNwy9KIttbzW">创建本地化语言</button>
+
+          <!-- ★ 新增：批量填值下拉（位于一键下线左侧） -->
+          <div class="dropdown" id="ddFill" data-page-node-id="3K8AtpLRIvod2ozGezpOEk">
+            <button class="btn btn-primary" onclick="toggleDd(event,'ddFill')" data-page-node-id="ZkH0dQjYEPGgVB7bixoScT">批量填值 <span class="caret" data-page-node-id="HAbAPZqOdKSyKDG0BlQrI8">▾</span></button>
+            <div class="dropdown-menu" data-page-node-id="jJYLZ3IKcIeKllkQKGGZ2h">
+              <div class="menu-opt-item" onclick="openFill('partner')" data-page-node-id="KvEVdZWoHkOYRmkLASVDOC">合作伙伴</div>
+              <div class="menu-opt-item" onclick="openFill('kids')" data-page-node-id="0KmC8QcJDWBcsYCg7d4F24">是否儿童内容</div>
+              <div class="menu-opt-item" onclick="openFill('headTime')">片头时间</div>
+              <div class="menu-opt-item" onclick="openFill('tailTime')">片尾时间</div>
+            </div>
+          </div>
+
+          <button class="btn disabled" id="btnOffline" onclick="toast('已触发：一键下线（原型演示）')" data-page-node-id="FswqJrbYEMmFLhHDCMOogl">一键下线</button>
+
+          <span class="sel-tip" data-page-node-id="I2UFvP6uXg9B941eN1o2a3">已选 <b id="selCount" data-page-node-id="AxSkMax8HOoK7aeTfE2F7a">0</b> 项媒资</span>
+        </div>
+
+        <!-- 媒资列表 -->
+        <table class="grid" data-page-node-id="fTUeKYwbbtNVguQBURZbtC">
+          <thead data-page-node-id="nNRcFIAEQeHm1sOoUIaV46">
+            <tr data-page-node-id="d6UsFAEWA5uC4wSQrgGqC5">
+              <th style="width:36px;" data-page-node-id="fJzT0TcH6jsFqw7oS28J7q"><input type="checkbox" id="checkAll" onchange="toggleAll(this)" data-page-node-id="9Gm052SM9A6IhE9u99NY2z"></th>
+              <th data-page-node-id="YVBTDM9lTEReOmvHb8hhlw">媒资信息</th>
+              <th data-page-node-id="59d9z1LvEE6TVTZdE9P4pC">媒资层级</th>
+              <th data-page-node-id="L26sIpA03XmYclWGyleaPq">入库时间 <span style="color:#bbb;" data-page-node-id="Qja5NCpfl2pipNvx6fD3i6">⇅</span></th>
+              <th data-page-node-id="uXQsLoyu4BOhBX7fcF8m0E">媒资状态</th>
+              <th data-page-node-id="hRMiwJG6WAnos25JeVvQ9N">部署状态</th>
+              <th data-page-node-id="XCpV2QzBXgqy7xkKSNRcMs">操作</th>
+            </tr>
+          </thead>
+          <tbody id="mediaBody" data-page-node-id="qfI1TNYYpzw9mfE9jbzDhF">
+            <tr data-page-node-id="xJ6Ex40SmuPdBYcW9aXEaB">
+              <td data-page-node-id="W2CToJpPnHmEahz3ICmUmL"><input type="checkbox" class="row-check" onchange="syncCount()" data-page-node-id="bMgT1RE2aaMxnYxh8OtEya"></td>
+              <td data-page-node-id="g7WJa3alieYm5Bt9wrtEiZ"><div class="media-cell" data-page-node-id="53YBewNFScnL99KBsSNv7k"><div class="thumb" data-page-node-id="HK0HX7DtCJPyFVNoWqQpb3"><span class="jf" data-page-node-id="Sivcz4E4FunCOx4K2lEAFB">JF</span></div><div class="media-meta" data-page-node-id="DZI6qppOlKuV0a3WwGHKzB"><div class="t" data-page-node-id="vT1QVjpiC5AHjLonVRHKjs">Judge Faith Season 2</div><div class="sub" data-page-node-id="lYEfOCaBCCZz3Cn9RnUaUa">VideoID:6aec70ed2fabfb7a7a5ba49eBundleID:AF928951_2</div></div></div></td>
+              <td data-page-node-id="nidTcCXBx2y0CWmrhhr8ja">季</td>
+              <td data-page-node-id="qKpgmBZBsMDwOYV6VqdARa">2026-11-05 20:05:01</td>
+              <td data-page-node-id="BjJ4KYwbc3s5PCX2QoMDyk"><span class="status-tag status-online" data-page-node-id="csiHFoczBij5Zeig8KgFUA">上线 ▾</span></td>
+              <td data-page-node-id="7XEVExb9zj3qJDZCQLvnS8">待部署</td>
+              <td data-page-node-id="ObhWPGOQfJocwlLAmIlzua"><span class="op-link" data-page-node-id="LZnffB3LZtERxTdCBKxMDW">详情</span><span class="op-link" data-page-node-id="Vt8qsCHRLC3PEbIVpaWsE3">编辑</span></td>
+            </tr>
+            <tr data-page-node-id="BcCWeUTUV8n4UYaggaudUo">
+              <td data-page-node-id="YkEiv5bkATCDV08sQcspmi"><input type="checkbox" class="row-check" onchange="syncCount()" data-page-node-id="JRZxcBxEdiKVt8afIht1ve"></td>
+              <td data-page-node-id="noHgGFGQqWUMHeJUP1diNE"><div class="media-cell" data-page-node-id="06VUvbaLlTV2OngvH5WUbb"><div class="thumb" data-page-node-id="i8lH4t7w9TJsE3zYqDzW9K"><span class="jf" data-page-node-id="QR6j1jfvoC1Fz5ilFKNY5E">JF</span></div><div class="media-meta" data-page-node-id="nqlKbZpqS7qGQ5wW669UK3"><div class="t" data-page-node-id="Pcre1XGpFt5UKDr2KAjfW4">Judge Faith Season 1</div><div class="sub" data-page-node-id="pDYGIAzbu7NFJzzUZcRezT">VideoID:6aec70ed2fabfb7a7a5ba49cBundleID:AF928951_1</div></div></div></td>
+              <td data-page-node-id="ah6j3yCIpkmOKbnwUjLC0I">季</td>
+              <td data-page-node-id="hQWtytEzrbOCMgJrGCAU4H">2026-11-05 20:05:01</td>
+              <td data-page-node-id="BHrUKgbs50EYvtBmV3ZuRl"><span class="status-tag status-online" data-page-node-id="a0rFiRNhWBXjxCx7c8aRiT">上线 ▾</span></td>
+              <td data-page-node-id="3OwOj05DGbQWyKh8CJXMZ4">待部署</td>
+              <td data-page-node-id="ZWmJDozijZq9ebkCW2Lx7h"><span class="op-link" data-page-node-id="aWFeoluDijSRDWY5dF4zfx">详情</span><span class="op-link" data-page-node-id="jNIaEi2eORQme4j1VSSHYa">编辑</span></td>
+            </tr>
+            <tr data-page-node-id="DQDCN6fNHefBMKgGCa1NUx">
+              <td data-page-node-id="aucjiUsRNjoiptAlSHel1o"><input type="checkbox" class="row-check" onchange="syncCount()" data-page-node-id="MwgjDZ5F9NNk3TUx3UABA1"></td>
+              <td data-page-node-id="9bEBcgMdVxUYVupmaqQCrA"><div class="media-cell" data-page-node-id="lrQI3bZvzl6CblaWsPTeIF"><div class="thumb" data-page-node-id="YDEmpLDUe3IpZIV1Zg87E8"><span class="jf" data-page-node-id="9gqIp0kltOcfMkEfLrqqCq">JF</span></div><div class="media-meta" data-page-node-id="cDypvsjPesdMHp8aNWsATd"><div class="t" data-page-node-id="oCWGB4CcYEmrlhmPTOb7jM">Judge Faith Season 3</div><div class="sub" data-page-node-id="HgCnVsbzIaQ1Kpt02xZNdo">VideoID:6aec70ed2fabfb7a7a5ba49aBundleID:AF928951_3</div></div></div></td>
+              <td data-page-node-id="xuAgXifycV1bvsTR8AviED">季</td>
+              <td data-page-node-id="jEg4cB0UIGK9AMOTu3KXWO">2026-11-05 20:05:01</td>
+              <td data-page-node-id="l6mE2F6ZkofTDzyGMJBGL6"><span class="status-tag status-online" data-page-node-id="oHy8Mo5asrUXW6nTQFEzST">上线 ▾</span></td>
+              <td data-page-node-id="6N0E3dNibKUZfhgF1Q41Dj">待部署</td>
+              <td data-page-node-id="YlWSTfPKqgg4jhTH8HT29L"><span class="op-link" data-page-node-id="TKmv6qJ3n7CVU47pTzdX4B">详情</span><span class="op-link" data-page-node-id="QDTOHxmLlJGY0AVlqUq4Mr">编辑</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pager" data-page-node-id="9Un8isFp1DvfqzOJRcM7Wp">
+          <span data-page-node-id="oTKPvDSy5GBFqdUtfe6Ftl">显示第 1 至 3 项结果，共 3 项</span>
+          <span class="pg active" data-page-node-id="eQA3q7wSOUrCHalsG99g2N">1</span>
+          <span style="font-size:12px;color:#999;" data-page-node-id="JgpNovAFiSZoIgwh9iUbgd">10 条/页 ▾</span>
+        </div>
+      </div>
+      </div><!-- /pageDetail -->
+
+
+      <div id="pageQuery" style="display:none">
+        <div class="card query-card" style="border-radius:4px;margin-bottom:16px">
+          <div class="query-filters">
+            <label>媒资ID：<input id="queryId" placeholder="请输入MediaID，最多20条"></label>
+            <label>内容商：<input id="queryProvider" placeholder="请选择内容商"></label>
+            <label>可用国家：<input placeholder="请选择覆盖国家"></label>
+            <label>媒资标题：<input id="queryTitle" placeholder="请选择"></label>
+            <label>播放形式：<select><option>请选择</option><option>URL</option></select></label>
+            <label>媒资状态：<select><option>请选择</option><option>上线</option></select></label>
+            <label>部署状态：<select><option>请选择</option><option>待部署</option></select></label>
+            <label>分类：<select><option>请选择</option><option>Movies</option></select></label>
+            <label>类型：<select><option>请选择类型</option></select></label>
+            <label>语言：<select><option>请选择</option></select></label>
+            <label>字幕语言：<select><option>请选择</option></select></label>
+            <label>媒资层级：<select><option>请选择媒资层级</option></select></label>
+            <label>是否DRM：<select><option>请选择</option></select></label>
+            <div class="query-actions"><button class="btn btn-primary" onclick="renderQuery()">查 询</button> <button class="btn" onclick="resetQuery()">重 置</button></div>
+          </div>
+        </div>
+        <div class="card query-card" style="border-radius:4px">
+          <div class="toolbar query-toolbar" style="margin-top:0"><button class="btn btn-primary">下载</button><button class="btn btn-primary">条件下载</button><select><option>选择本地化语言</option></select><button class="btn btn-primary">创建本地化语言</button><button class="btn btn-primary">批量导入 ▾</button><button class="btn disabled">一键下线</button></div>
+          <div class="query-table-wrap"><table class="grid"><thead><tr><th><input type="checkbox"></th><th>媒资ID</th><th>内容商</th><th>可用国家</th><th>媒资标题</th><th>播放形式</th><th>媒资状态</th><th>部署状态</th><th>操作</th></tr></thead><tbody id="queryBody"></tbody></table></div>
+          <div class="pager" id="queryPager"></div>
+        </div>
+      </div>
+      <!-- ========== 页面一：媒资库（主资源库列表） ========== -->
+      <div id="pageList">
+        <div class="card" style="border-radius:6px;">
+          <div class="page-tabs" style="padding:0;border-bottom:1px solid #f0f0f0;margin-bottom:20px;">
+            <div class="page-tab active">主资源库</div>
+            <div class="page-tab">英文</div>
+            <div class="page-tab">葡萄牙语</div>
+            <div class="page-tab">西班牙语</div>
+            <div class="page-tab">法语</div>
+            <div class="page-tab">阿拉伯语</div>
+          </div>
+          <div class="filter-grid">
+            <div class="filter-item"><label>内容商:</label><select><option>请选择内容商</option></select></div>
+            <div class="filter-item"><label>可用国家:</label><select><option>请选择国家</option></select></div>
+            <div class="filter-item"><label>播放形式:</label><select><option>请选择播放形式</option></select></div>
+            <div class="filter-item"><label>语言:</label><select><option>请选择</option></select></div>
+            <div class="filter-item"><label>字幕语言:</label><select><option>请选择</option></select></div>
+            <div></div>
+            <div class="filter-item"><label>分类:</label><select><option>请选择</option></select></div>
+            <div class="filter-item"><label>类型:</label><select><option>请选择类型</option></select></div>
+            <div class="filter-item"><label>是否DRM:</label><select><option>请选择</option></select></div>
+            <div class="filter-btns">
+              <button class="btn btn-primary">查 询</button>
+              <button class="btn">重 置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="border-radius:6px;margin-top:16px;">
+          <div class="toolbar" style="margin-top:0;">
+            <button class="btn btn-primary" onclick="pickMenu('下载导入模板')">下载导入模板</button>
+
+            <div class="dropdown" id="ddList">
+              <button class="btn btn-primary" onclick="toggleDd(event,'ddList')">更多操作 <span class="caret">▾</span></button>
+              <div class="dropdown-menu">
+                <div class="menu-opt-item" onclick="pickMenu('批量导出（Android）')">批量导出（Android）</div>
+                <div class="menu-opt-item" onclick="pickMenu('批量上传字幕')">批量上传字幕</div>
+                <div class="menu-opt">
+                  <div class="menu-opt-item">批量上传剧照 <span class="sub-arrow">▸</span></div>
+                  <div class="dd-submenu">
+                    <div class="menu-opt-item" onclick="pickMenu('批量上传剧照-仅上传')">仅上传</div>
+                    <div class="menu-opt-item" onclick="pickMenu('批量上传剧照-传为默认')">传为默认</div>
+                  </div>
+                </div>
+                <div class="menu-opt">
+                  <div class="menu-opt-item">批量上传海报 <span class="sub-arrow">▸</span></div>
+                  <div class="dd-submenu">
+                    <div class="menu-opt-item" onclick="pickMenu('批量上传海报-仅上传')">仅上传</div>
+                    <div class="menu-opt-item" onclick="pickMenu('批量上传海报-传为默认')">传为默认</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ★ 新增：批量填值下拉（与内容商详情页一致，位于一键下线左侧） -->
+            <div class="dropdown" id="ddFillList">
+              <button class="btn btn-primary" onclick="toggleDd(event,'ddFillList')">批量填值 <span class="caret">▾</span></button>
+              <div class="dropdown-menu">
+                <div class="menu-opt-item" onclick="openFill('partner')">合作伙伴</div>
+                <div class="menu-opt-item" onclick="openFill('kids')">是否儿童内容</div>
+                <div class="menu-opt-item" onclick="openFill('headTime')">片头时间</div>
+                <div class="menu-opt-item" onclick="openFill('tailTime')">片尾时间</div>
+              </div>
+            </div>
+
+            <button class="btn disabled" id="btnOfflineList" onclick="pickMenu('一键下线')">一键下线</button>
+
+            <span class="sel-tip">已选 <b id="selCountList">0</b> 项内容商</span>
+          </div>
+          <div class="toolbar" style="margin-top:12px;">
+            <button class="btn btn-primary">添加内容商</button>
+            <select style="height:32px;border:1px solid #d9d9d9;border-radius:4px;padding:0 8px;color:#999;min-width:160px;"><option>选择本地化语言</option></select>
+            <button class="btn btn-primary">创建本地化语言</button>
+          </div>
+
+          <table class="grid">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="checkAllList" onchange="toggleAll(this)"></th>
+                <th>sourceId</th>
+                <th>内容商</th>
+                <th>可用国家</th>
+                <th>负责人</th>
+                <th>播放形式</th>
+                <th>媒资数</th>
+                <th>部署模版</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="providerBody"></tbody>
+          </table>
+
+          <div class="pager">
+            <span>显示第 1 至 10 项结果，共 372 项</span>
+            <span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span class="pg" style="border:none;cursor:default;">…</span><span class="pg">38</span><span class="pg">›</span>
+            <span style="font-size:12px;color:#999;">10 条/页 ▾</span>
+            <span style="font-size:13px;">前往 <input style="width:40px;height:26px;border:1px solid #d9d9d9;border-radius:3px;text-align:center;" value="1"> 页</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:#bbb;font-size:12px;padding:18px 0 6px;">Copyright © 2020 雷鸟科技</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 批量填值 - 合作伙伴选择 弹窗 ========== -->
+<div class="mask" id="maskPartner" onclick="if(event.target===this)closeFill('maskPartner')" data-page-node-id="SuCGswSOGFgovQqNcpvmJZ">
+  <div class="modal" data-page-node-id="eQtUwhjRQE6mVJ23OrSYJD">
+    <div class="modal-head" data-page-node-id="oDN7raFHFMDZ4LRt0YO80S">
+      <h3 data-page-node-id="femda0R8ya5uAqZT5xC9WR">合作伙伴选择</h3>
+      <button class="modal-close" onclick="closeFill('maskPartner')" data-page-node-id="wt1LIKk8sHqYI6mzbOpdta">✕</button>
+    </div>
+    <div class="modal-body" data-page-node-id="GvEmSCMVCHzA9CAKCIoZSP">
+      <div class="modal-tip warn" data-page-node-id="iBsVvUfGe3GDI6VNzM8mhy">
+        <span class="ico" data-page-node-id="axjWOlsyteDfaQEWtDRXjd">!</span>
+        <span id="partnerTipText" data-page-node-id="iYejrq6bpz9f9UgF7jyWc4">该操作将把所选媒资的【合作伙伴】字段统一填充为下方选择的值，原有值将被覆盖。</span>
+      </div>
+
+      <div class="opt-group">
+        <label class="opt-card" id="optAuto">
+          <input type="radio" name="partnerMode" value="auto" onchange="selectPartnerMode('auto')">
+          <div>
+            <div class="t">自动填入内容商</div>
+            <div class="d" id="partnerAutoDesc">自动使用当前内容商「Judge Faith」填入所选媒资的【合作伙伴】字段</div>
+          </div>
+        </label>
+        <label class="opt-card" id="optOther">
+          <input type="radio" name="partnerMode" value="other" onchange="selectPartnerMode('other')">
+          <div>
+            <div class="t">其他</div>
+            <div class="d">手动输入合作伙伴名称</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="partner-input-row" id="partnerInputRow">
+        <input type="text" id="partnerInput" placeholder="请输入合作伙伴名称（自定义字段）" oninput="syncPartnerBtn()">
+      </div>
+
+      <div class="fill-count" data-page-node-id="EMojiFOG4plwOnzZGo18Lg">将对已勾选的 <b id="partnerCount" data-page-node-id="FR2MgPvtJPB6ahLFsVD7Hc">0</b><span id="partnerNoun"> 条媒资</span>生效</div>
+    </div>
+    <div class="modal-foot" data-page-node-id="sFHK1ZpyAOzMqBSGDP9qSQ">
+      <button class="btn" onclick="closeFill('maskPartner')" data-page-node-id="P4pzfoFNlgx3onKdmZfM68">取 消</button>
+      <button class="btn btn-primary" id="partnerConfirm" onclick="confirmFill('partner')" data-page-node-id="h4bs7cJFY4yNJbuSx08TLj">确 定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 批量填值 - 是否儿童内容 弹窗 ========== -->
+<div class="mask" id="maskKids" onclick="if(event.target===this)closeFill('maskKids')" data-page-node-id="cY1a1cXizEI2DIMDnH0jJG">
+  <div class="modal" data-page-node-id="aYksqm7BKUbRkqjIgqgrSy">
+    <div class="modal-head" data-page-node-id="n2k7w1LsbKXYa5EhebhM4p">
+      <h3 data-page-node-id="TZuHM5YFCOnDggH012C2eW">批量填值 - 是否儿童内容</h3>
+      <button class="modal-close" onclick="closeFill('maskKids')" data-page-node-id="r4iUWCP2iG8Nzdzi4BeJmh">✕</button>
+    </div>
+    <div class="modal-body" data-page-node-id="AarEEJozMaXO6xbVYzjE9h">
+      <div class="modal-tip warn" data-page-node-id="z7iw37SMosKETTMtCGXZHV">
+        <span class="ico" data-page-node-id="hfEbh4fsyRFF04otGvFzaX">!</span>
+        <span id="kidsTipText" data-page-node-id="lCJcDjHRJEaP76GMd6bhX4">该操作将把所选媒资的【是否儿童内容】字段统一填充为下方选择的值，原有值将被覆盖。</span>
+      </div>
+      <div class="form-row" data-page-node-id="pxa4NdMwbIMlzPqZlqmiz7">
+        <label data-page-node-id="HFa4oGVo2l7MOhRQrGI9vJ"><span class="req" data-page-node-id="zxXct2lRLPJvTEmLSj9Y8C">*</span>是否儿童内容:</label>
+        <div class="form-ctrl" data-page-node-id="1ucWFftjusaUwtLyJniCuM">
+          <div class="radio-row" data-page-node-id="D9TGgJSuGwj8917lkfO3d8">
+            <label data-page-node-id="37wmRYmSoRN6ZSMwIBFqHR"><input type="radio" name="kidsVal" value="是" onchange="syncKidsBtn()" data-page-node-id="JsCtBXnQDy9h6GAkYpnFWv">是</label>
+            <label data-page-node-id="cQnk6Gs8tgOshaz7xyZAoE"><input type="radio" name="kidsVal" value="否" onchange="syncKidsBtn()" data-page-node-id="ejIfhqAFoTVwxjePTShQjh">否</label>
+          </div>
+        </div>
+      </div>
+      <div class="fill-count" data-page-node-id="Oym7m4HGlFCubTk6ys9wrJ">将对已勾选的 <b id="kidsCount" data-page-node-id="CBch4cR7HW2NYbEm6Q0oDJ">0</b><span id="kidsNoun"> 条媒资</span>生效</div>
+    </div>
+    <div class="modal-foot" data-page-node-id="PqYoGBsHifHzrYDnJbLdL7">
+      <button class="btn" onclick="closeFill('maskKids')" data-page-node-id="uFK9Eaf8CHqpf1woVdiBDI">取 消</button>
+      <button class="btn btn-primary disabled" id="kidsConfirm" onclick="confirmFill('kids')" data-page-node-id="QPxBxncTuZ6b8E6tDbXNiF">确 定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 批量填值 - 片头/片尾时间设置 弹窗（共用，JS 动态切换） ========== -->
+<div class="mask" id="maskTime" onclick="if(event.target===this)closeFill('maskTime')">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="timeModalTitle">片头时间设置</h3>
+      <button class="modal-close" onclick="closeFill('maskTime')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tip warn">
+        <span class="ico">!</span>
+        <span id="timeTipText">该操作将把所选媒资的【片头时间】字段统一填充为下方输入的值，原有值将被覆盖。</span>
+      </div>
+      <div class="form-row">
+        <label><span class="req">*</span><span id="timeFieldLabel">片头时间:</span></label>
+        <div class="form-ctrl">
+          <div class="time-input-wrap">
+            <input type="text" id="timeInput" placeholder="请输入秒数，如 30" oninput="syncTimeBtn()" maxlength="12">
+            <span class="time-unit">s</span>
+          </div>
+          <div class="time-hint">单位：秒（s），可填写正整数或小数，例如 30s、2.5s</div>
+        </div>
+      </div>
+      <div class="fill-count">将对已勾选的 <b id="timeCount">0</b><span id="timeNoun"> 条媒资</span>生效</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeFill('maskTime')">取 消</button>
+      <button class="btn btn-primary disabled" id="timeConfirm" onclick="confirmFill(currentTimeType)">确 定</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="maskMediaDetail" onclick="if(event.target===this)closeMediaDetail()"><div class="modal detail-modal">
+  <div class="modal-head"><h3>媒资详情</h3><button class="modal-close" onclick="closeMediaDetail()">×</button></div>
+  <div class="detail-scroll"><div class="detail-crumb">首页 / 媒资管理 / 媒资查询</div>
+    <div class="section-head">媒资信息</div><div class="detail-section"><strong id="detailId"></strong><div class="detail-grid"><div>内容商：<span id="detailProvider"></span></div><div>播放形式：URL</div></div></div>
+    <div class="section-head">媒资详情 <button class="log-icon" title="操作日志" aria-label="操作日志" onclick="openLog()"><svg width="19" height="21" viewBox="0 0 19 21" fill="none" aria-hidden="true"><path d="M4 1.5h7.5l4 4V19H4V1.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 1.5v4h4M6.5 9h6M6.5 12h6M6.5 15h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="detail-section detail-grid"><div>标题：<span id="detailTitle"></span></div><div>别名：</div><div>视频地址：https://vz-5b088fab-d61.b-cdn.net/...</div><div>IMDB ID：</div><div>Overlay：</div><div>分类：Movies</div><div>类型：Romance</div><div>子类型：</div><div>带广告视频地址：</div><div>语言：西班牙语</div><div>音轨语言：西班牙语</div><div>可用国家：乌拉圭、智利、秘鲁、尼加拉瓜…</div><div>合作伙伴：<span id="detailPartner">—</span></div><div>是否儿童内容：<span id="detailKids">—</span></div><div>片头时间：<span id="detailHeadTime">—</span></div><div>片尾时间：<span id="detailTailTime">—</span></div><div>导演：Marco Deufemia</div><div>上映年份：2021</div><div>简介：El futuro príncipe Alejandro...</div><div>时长：5254</div></div>
+  </div><div class="modal-foot"><button class="btn" onclick="closeMediaDetail()">关 闭</button></div>
+</div></div>
+<div class="mask log-mask" id="maskLog" onclick="if(event.target===this)closeLog()"><div class="modal log-modal"><div class="modal-head"><h3>媒资操作日志</h3><button class="modal-close" onclick="closeLog()">×</button></div><div class="modal-body"><div class="query-table-wrap"><table class="grid"><thead><tr><th>修改人</th><th>改变情况</th><th>改变原因</th><th>操作时间</th></tr></thead><tbody id="logBody"></tbody></table></div></div></div></div>
+<div id="toastWrap" data-page-node-id="HmFBvlVz8QUgGytUTBcWAv"></div>
+
+<script>
+
+  const MEDIA = [
+    {id:'6aec70ed2fabfb7a7a5ba49e',title:'Judge Faith Season 2',provider:'Judge Faith'},
+    {id:'6aec70ed2fabfb7a7a5ba49c',title:'Judge Faith Season 1',provider:'Judge Faith'},
+    {id:'6aec70ed2fabfb7a7a5ba49a',title:'Judge Faith Season 3',provider:'Judge Faith'},
+    {id:'6af6e7d6e110404ccc273a02',title:'Navidad con un príncipe: El bebé real',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc273a01',title:'Receta Navideña para el Romance',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc2739fd',title:'Una Navidad Muy Campestre',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc2739fb',title:'Navidad Emplumada',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc2739fa',title:'Feliz Navidad Mary',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc2739f8',title:'Navidad para Tres',provider:'Content rocket'},
+    {id:'6af6e7d6e110404ccc2739f7',title:'Llama de Navidad',provider:'Content rocket'},
+    {id:'6af6e7d5e110404ccc2739f5',title:'Navidad en Frascos',provider:'Content rocket'}
+  ];
+  const LOG_KEY = 'media-batch-fill-prototype-v1';
+  let changes = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+  if(localStorage.getItem('prototypeAccount')==='ex_hansheng.mo')localStorage.setItem('prototypeAccount','bo23.wen');
+  let selectedMedia = null;
+  let currentTimeType = 'headTime';   // 当前时间填值类型：headTime / tailTime
+  function esc(v) {return String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function currentActor() {return {account: localStorage.getItem('prototypeAccount') || 'bo23.wen', name: localStorage.getItem('prototypeName') || '文博'};}
+  function renderActor(){const a=currentActor();document.getElementById('actorButton').textContent=a.account+'（'+a.name+'） ▾';}
+  function setActor(){const a=currentActor(),account=prompt('请输入当前账号',a.account);if(account===null)return;const name=prompt('请输入当前姓名',a.name);if(name===null)return;if(!account.trim()||!name.trim()){toast('账号和姓名不能为空','error');return;}localStorage.setItem('prototypeAccount',account.trim());localStorage.setItem('prototypeName',name.trim());renderActor();}
+  function recordChange(id,field,value) {
+    const item = changes[id] || (changes[id]={values:{},logs:[]});
+    item.values[field]=value;
+    const actor=currentActor();
+    const label=field==='是否儿童内容'?'儿童内容':field;
+    item.logs.unshift({person:actor.account+'（'+actor.name+'）',field:label,value:value,situation:'【'+label+'】字段填入'+value,reason:'【'+label+'】字段批量填值',time:new Date().toLocaleString('zh-CN',{hour12:false}).replaceAll('/','-')});
+    localStorage.setItem(LOG_KEY,JSON.stringify(changes));
+    const media=MEDIA.find(m=>m.id===id);if(media)localStorage.setItem('prototypeLastProvider',media.provider);
+  }
+  function selectedMediaIds() {
+    if(currentScope()==='#pageDetail') return getChecked().map(box=>{const sub=box.closest('tr').querySelector('.media-meta .sub').textContent;return (sub.match(/VideoID:([^B]+)/)||[])[1];}).filter(Boolean);
+    const providers=getChecked().map(box=>box.closest('tr').children[2].textContent.trim());
+    return MEDIA.filter(m=>providers.includes(m.provider)).map(m=>m.id);
+  }
+  function syncProviderMedia(name) {
+    const provider=PROVIDERS.find(p=>p.name===name);
+    document.querySelectorAll('#mediaBody tr').forEach((row,i)=>{
+      const original=MEDIA[i], id=name==='Judge Faith' ? original.id : 'provider'+provider.id+'media'+(i+1);
+      const title=name==='Judge Faith' ? original.title : name+' Season '+(i+1);
+      row.querySelector('.media-meta .t').textContent=title;
+      row.querySelector('.media-meta .sub').textContent='VideoID:'+id+'BundleID:'+provider.id+'_'+(i+1);
+      row.querySelector('.thumb .jf').textContent=initials(name);
+      const media=MEDIA.find(m=>m.id===id);
+      if(media){media.provider=name;media.title=title;}else MEDIA.push({id:id,title:title,provider:name});
+    });
+  }
+  function showQuery() {
+    document.body.classList.add('query-active');
+    ['pageList','pageDetail'].forEach(id=>document.getElementById(id).style.display='none');
+    document.getElementById('pageQuery').style.display='';
+    document.getElementById('breadcrumb').innerHTML='首页 / 媒资管理 / <b>媒资查询</b>';
+    document.querySelectorAll('.sidebar .menu-item').forEach(x=>x.classList.remove('active'));
+    document.getElementById('navQuery').classList.add('active');
+    if(!document.getElementById('queryProvider').value)document.getElementById('queryProvider').value=localStorage.getItem('prototypeLastProvider')||'Content rocket';
+    renderQuery();window.scrollTo(0,0);
+  }
+  function resetQuery() {['queryId','queryProvider','queryTitle'].forEach(id=>document.getElementById(id).value='');renderQuery();}
+  function renderQuery() {
+    const id=document.getElementById('queryId').value.trim().toLowerCase(),p=document.getElementById('queryProvider').value.trim().toLowerCase(),t=document.getElementById('queryTitle').value.trim().toLowerCase();
+    const rows=MEDIA.filter(m=>(!id||m.id.toLowerCase().includes(id))&&(!p||m.provider.toLowerCase().includes(p))&&(!t||m.title.toLowerCase().includes(t)));
+    document.getElementById('queryBody').innerHTML=rows.map(m=>'<tr><td><input type="checkbox"></td><td>VideoID:'+esc(m.id)+'</td><td>'+esc(m.provider)+'</td><td>乌拉圭、智利、秘鲁、尼加拉瓜…</td><td>'+esc(m.title)+'</td><td>URL</td><td>上线</td><td>待部署</td><td><span class="op-link" data-media-id="'+esc(m.id)+'" onclick="openMediaDetail(this.dataset.mediaId)">详情</span><span class="op-link">编辑</span></td></tr>').join('') || '<tr><td colspan="9" class="empty-log">暂无符合条件的媒资</td></tr>';
+    document.getElementById('queryPager').innerHTML='<span>显示第 1 至 '+rows.length+' 项结果，共 '+rows.length+' 项</span><span class="query-pg active">1</span><span>10 条/页 ▾</span><span>跳至 <input style="width:42px;height:30px;border:1px solid #ddd;border-radius:4px;text-align:center"> 页</span>';
+  }
+  function openMediaDetail(id) {selectedMedia=MEDIA.find(m=>m.id===id);if(!selectedMedia)return;document.getElementById('detailId').textContent='媒资ID：'+id;document.getElementById('detailProvider').textContent=selectedMedia.provider;document.getElementById('detailTitle').textContent=selectedMedia.title;const values=(changes[id]||{}).values||{};document.getElementById('detailPartner').textContent=values['合作伙伴']||'—';document.getElementById('detailKids').textContent=values['是否儿童内容']||'—';document.getElementById('detailHeadTime').textContent=values['片头时间']||'—';document.getElementById('detailTailTime').textContent=values['片尾时间']||'—';showMask('maskMediaDetail');}
+  function closeMediaDetail(){closeLog();closeFill('maskMediaDetail');}
+  function formatLog(x){
+    const label=x.field||((x.situation||'').startsWith('是否儿童内容')?'儿童内容':'合作伙伴');
+    const value=x.value||(x.situation||'').split(' → ').pop();
+    return {person:(x.person||'').replace(/^ex_hansheng\.mo/, 'bo23.wen'),situation:'【'+label+'】字段填入'+value,reason:'【'+label+'】字段批量填值',time:x.time};
+  }
+  function openLog(){if(!selectedMedia)return;const logs=(changes[selectedMedia.id]||{}).logs||[];document.getElementById('logBody').innerHTML=logs.map(raw=>{const x=formatLog(raw);return '<tr><td>'+esc(x.person)+'</td><td>'+esc(x.situation)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.time)+'</td></tr>'}).join('')||'<tr><td colspan="4" class="empty-log">暂无媒资操作日志</td></tr>';showMask('maskLog');}
+  function closeLog(){closeFill('maskLog');}
+  renderActor();
+
+  /* ---------- 下拉（通用） ---------- */
+  function toggleDd(e, id) {
+    e.stopPropagation();
+    const dd = document.getElementById(id);
+    document.querySelectorAll('.dropdown.open').forEach(d => { if (d !== dd) d.classList.remove('open'); });
+    dd.classList.toggle('open');
+  }
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('.dropdown.open').forEach(d => {
+      if (!d.contains(e.target)) d.classList.remove('open');
+    });
+  });
+
+  /* ---------- 页面切换：媒资库列表 ⇄ 内容商媒资管理 ---------- */
+  var PROVIDERS = [
+    { id: 688, name: 'WeDoTV',        country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' },
+    { id: 687, name: 'Vu(namtso)',    country: '菲律宾', owner: 'overseas-media', play: 'Deeplink' },
+    { id: 686, name: 'WeTv(namtso)',  country: '菲律宾', owner: 'overseas-media', play: 'Deeplink' },
+    { id: 685, name: 'Iqiyi(namtso)', country: '菲律宾', owner: 'overseas-media', play: 'Deeplink' },
+    { id: 682, name: 'FUNKE',         country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' },
+    { id: 681, name: 'DSC',           country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' },
+    { id: 679, name: 'Rusk Media',    country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' },
+    { id: 678, name: 'SP Releasing',  country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' },
+    { id: 677, name: 'Judge Faith',   country: '全球',   owner: 'ex_hansheng.mo', play: 'URL', highlight: true },
+    { id: 676, name: 'Eros',          country: '全球',   owner: 'ex_hansheng.mo', play: 'URL' }
+  ];
+  function renderProviders() {
+    document.getElementById('providerBody').innerHTML = PROVIDERS.map(function (p) {
+      return '<tr' + (p.highlight ? ' style="background:#eaf4ff;"' : '') + '>'
+        + '<td><input type="checkbox" class="row-check" onchange="syncCount()"></td>'
+        + '<td>' + p.id + '</td>'
+        + '<td>' + p.name + '</td>'
+        + '<td>' + p.country + '</td>'
+        + '<td>' + p.owner + '</td>'
+        + '<td>' + p.play + '</td>'
+        + '<td>0</td>'
+        + '<td><span class="op-link">未完成</span></td>'
+        + '<td><span class="op-link" onclick="openDetail(\'' + p.name + '\')">管理</span>'
+        + '<span class="op-link" onclick="pickMenu(\'编辑\')">编辑</span>'
+        + '<span class="op-link danger" onclick="pickMenu(\'删除\')">删除</span></td>'
+        + '</tr>';
+    }).join('');
+  }
+  function initials(name) {
+    return name.split(/\s+/).map(function (w) { return w[0]; }).join('').substring(0, 2).toUpperCase();
+  }
+  function showList() {
+    document.body.classList.remove('query-active');
+    document.getElementById('pageList').style.display = '';
+    document.getElementById('pageDetail').style.display = 'none';
+    document.getElementById('pageQuery').style.display = 'none';
+    document.getElementById('breadcrumb').innerHTML = '首页 / 媒资管理 / <b>媒资库</b>';
+  }
+  function openDetail(name) {
+    document.body.classList.remove('query-active');
+    document.getElementById('pageList').style.display = 'none';
+    document.getElementById('pageDetail').style.display = '';
+    document.getElementById('pageQuery').style.display = 'none';
+    document.getElementById('breadcrumb').innerHTML =
+      '首页 / 媒资管理 / <a class="crumb-link" onclick="showList()">媒资库</a> / <b>' + name + '</b>';
+    document.getElementById('providerName').textContent = name;
+    document.getElementById('providerLogo').textContent = initials(name);
+    syncProviderMedia(name);
+    document.querySelector('.breadcrumb').scrollIntoView();
+    window.scrollTo(0, 0);
+  }
+  renderProviders();
+  const lastProvider=localStorage.getItem('prototypeLastProvider');
+  if(lastProvider && PROVIDERS.some(p=>p.name===lastProvider))syncProviderMedia(lastProvider);
+
+  /* ---------- 演示状态：?shot=xxx 用于截图（不影响正常使用） ---------- */
+  function applyShot() {
+    const shot = new URLSearchParams(location.search).get('shot');
+    if (!shot) return;
+    const checkListRows = function (n) {
+      document.querySelectorAll('#pageList tbody .row-check').forEach(function (b, i) { b.checked = i < n; });
+      syncCount();
+    };
+    const checkMediaRows = function (n) {
+      document.querySelectorAll('#pageDetail tbody .row-check').forEach(function (b, i) { b.checked = i < n; });
+      syncCount();
+    };
+    if (shot === 'list') return;
+    if (shot === 'list-nocheck') { openFill('partner'); return; }
+    if (shot === 'list-selected') { checkListRows(2); document.getElementById('ddFillList').classList.add('open'); return; }
+    if (shot === 'list-partner') { checkListRows(1); openFill('partner'); return; }
+    if (shot === 'list-kids') { checkListRows(1); openFill('kids'); return; }
+    if (shot === 'list-headTime') { checkListRows(1); openFill('headTime'); return; }
+    if (shot === 'list-tailTime') { checkListRows(1); openFill('tailTime'); return; }
+    openDetail('Judge Faith');
+    if (shot === 'detail') return;
+    if (shot === 'detail-selected') { checkMediaRows(2); document.getElementById('ddFill').classList.add('open'); return; }
+    if (shot === 'partner') { checkMediaRows(2); openFill('partner'); return; }
+    if (shot === 'partner-other') {
+      checkMediaRows(2); openFill('partner');
+      selectPartnerMode('other');
+      document.getElementById('partnerInput').value = 'Judge Faith Studio';
+      syncPartnerBtn();
+      return;
+    }
+    if (shot === 'kids') { checkMediaRows(2); openFill('kids'); return; }
+    if (shot === 'headTime') { checkMediaRows(2); openFill('headTime'); return; }
+    if (shot === 'tailTime') { checkMediaRows(2); openFill('tailTime'); return; }
+    if (shot === 'done') { checkMediaRows(2); openFill('kids'); closeFill('maskKids'); toast('批量填值成功：已将 2 条媒资的【是否儿童内容】覆盖为「否」'); return; }
+    if (shot === 'list-done') { checkListRows(1); toast('批量填值成功：已将 1 条内容商（名下媒资）的【合作伙伴】覆盖为「各内容商自身名称」'); return; }
+  }
+  applyShot();
+
+  /* ---------- 已选数量（按当前所在页面统计） ---------- */
+  function currentScope() {
+    return document.getElementById('pageList').style.display === 'none' ? '#pageDetail' : '#pageList';
+  }
+  function getChecked() {
+    return Array.from(document.querySelectorAll(currentScope() + ' .row-check:checked'));
+  }
+  function syncCount() {
+    const n = getChecked().length;
+    // 选中数量提示（列表页：内容商；详情页：媒资）
+    const selCount = document.getElementById('selCount');
+    if (selCount) selCount.textContent = n;
+    const selCountList = document.getElementById('selCountList');
+    if (selCountList) selCountList.textContent = n;
+    // 各页面全选框状态
+    [['#pageList', 'checkAllList'], ['#pageDetail', 'checkAll']].forEach(function (pair) {
+      const boxes = Array.from(document.querySelectorAll(pair[0] + ' .row-check'));
+      const allBox = document.getElementById(pair[1]);
+      if (allBox) allBox.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
+    });
+    // 一键下线：选中后红色亮起，取消勾选后恢复置灰（列表页/详情页同步生效）
+    ['btnOffline', 'btnOfflineList'].forEach(function (id) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.toggle('disabled', n === 0);
+      btn.classList.toggle('btn-danger', n > 0);
+    });
+  }
+  function toggleAll(all) {
+    document.querySelectorAll(currentScope() + ' .row-check').forEach(function (b) { b.checked = all.checked; });
+    syncCount();
+  }
+
+  /* ---------- Toast ---------- */
+  function toast(msg, type) {
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || 'success');
+    el.textContent = (type === 'error' ? '⚠ ' : '✓ ') + msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), type === 'error' ? 3000 : 2200);
+  }
+
+  /* 按当前页面调整弹窗文案：列表页对内容商（名下媒资）生效，详情页对所选媒资生效 */
+  function applyModalScope() {
+    const isList = currentScope() === '#pageList';
+    const partnerTip = document.getElementById('partnerTipText');
+    const kidsTip = document.getElementById('kidsTipText');
+    const autoDesc = document.getElementById('partnerAutoDesc');
+    if (isList) {
+      partnerTip.innerHTML = '该操作将把所选媒资的【合作伙伴】字段统一填充为下方选择的值，原有值将被覆盖。';
+      kidsTip.innerHTML = '该操作将对已勾选的内容商生效：其名下媒资的【是否儿童内容】字段将被统一填充为下方选择的值，原有值将被覆盖。';
+      autoDesc.textContent = '自动使用各内容商自身名称填入其名下媒资的【合作伙伴】字段';
+      document.getElementById('partnerNoun').textContent = ' 条内容商（名下媒资）';
+      document.getElementById('kidsNoun').textContent = ' 条内容商（名下媒资）';
+      document.getElementById('timeNoun').textContent = ' 条内容商（名下媒资）';
+    } else {
+      partnerTip.innerHTML = '该操作将把所选媒资的【合作伙伴】字段统一填充为下方选择的值，原有值将被覆盖。';
+      kidsTip.innerHTML = '该操作将把所选媒资的【是否儿童内容】字段统一填充为下方选择的值，原有值将被覆盖。';
+      autoDesc.textContent = '自动使用当前内容商「' + document.getElementById('providerName').textContent + '」填入所选媒资的【合作伙伴】字段';
+      document.getElementById('partnerNoun').textContent = ' 条媒资';
+      document.getElementById('kidsNoun').textContent = ' 条媒资';
+      document.getElementById('timeNoun').textContent = ' 条媒资';
+    }
+  }
+
+  /* ---------- 批量填值弹窗 ---------- */
+  function openFill(type) {
+    document.querySelectorAll('.dropdown.open').forEach(function (d) { d.classList.remove('open'); });
+    applyModalScope();
+    const n = getChecked().length;
+    if (n === 0) {
+      toast('请先在列表中勾选需要操作的媒资，再进行批量填值', 'error');
+      return;
+    }
+    if (type === 'partner') {
+      document.getElementById('partnerCount').textContent = n;
+      resetPartnerMode();                  // 打开时不预选任何选项，由用户自行选择
+      document.getElementById('partnerInput').value = '';
+      showMask('maskPartner');
+    } else if (type === 'headTime' || type === 'tailTime') {
+      currentTimeType = type;
+      const field = type === 'headTime' ? '片头时间' : '片尾时间';
+      document.getElementById('timeModalTitle').textContent = field + '设置';
+      document.getElementById('timeFieldLabel').textContent = field + ':';
+      document.getElementById('timeTipText').textContent = '该操作将把所选媒资的【' + field + '】字段统一填充为下方输入的值，原有值将被覆盖。';
+      document.getElementById('timeCount').textContent = n;
+      document.getElementById('timeInput').value = '';
+      syncTimeBtn();
+      showMask('maskTime');
+    } else {
+      document.getElementById('kidsCount').textContent = n;
+      // 预填充「否」
+      document.querySelectorAll('input[name=kidsVal]').forEach(r => { r.checked = (r.value === '否'); });
+      syncKidsBtn();
+      showMask('maskKids');
+    }
+  }
+  function showMask(id) {
+    document.getElementById(id).classList.add('show');
+  }
+  function closeFill(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+  /* 合作伙伴模式切换：自动填入内容商 / 其他（手动输入） */
+  function resetPartnerMode() {
+    // 清空选择状态：不选中任何选项，隐藏输入框，确定按钮置灰
+    document.getElementById('optAuto').classList.remove('selected');
+    document.getElementById('optOther').classList.remove('selected');
+    document.querySelectorAll('input[name=partnerMode]').forEach(r => r.checked = false);
+    document.getElementById('partnerInputRow').classList.remove('show');
+    document.getElementById('partnerConfirm').classList.add('disabled');
+  }
+  function selectPartnerMode(mode) {
+    document.getElementById('optAuto').classList.toggle('selected', mode === 'auto');
+    document.getElementById('optOther').classList.toggle('selected', mode === 'other');
+    document.querySelector('input[name=partnerMode][value=auto]').checked = (mode === 'auto');
+    document.querySelector('input[name=partnerMode][value=other]').checked = (mode === 'other');
+    document.getElementById('partnerInputRow').classList.toggle('show', mode === 'other');
+    syncPartnerBtn();
+  }
+  function syncPartnerBtn() {
+    const mode = (document.querySelector('input[name=partnerMode]:checked') || {}).value;
+    let ok = (mode === 'auto');                       // 自动模式可直接确定
+    if (mode === 'other') ok = !!document.getElementById('partnerInput').value.trim();  // 其他模式需填写
+    document.getElementById('partnerConfirm').classList.toggle('disabled', !ok);
+  }
+  function syncKidsBtn() {
+    const any = Array.from(document.querySelectorAll('input[name=kidsVal]')).some(r => r.checked);
+    document.getElementById('kidsConfirm').classList.toggle('disabled', !any);
+  }
+  /* 时间输入解析：接受「30」「30s」「2.5」「2.5s」，返回非负秒数；非法返回 null */
+  function parseTimeVal() {
+    const raw = (document.getElementById('timeInput').value || '').trim();
+    if (!raw) return null;
+    const m = raw.match(/^(\d+(?:\.\d+)?)\s*s?$/i);
+    if (!m) return null;
+    const num = parseFloat(m[1]);
+    return isNaN(num) || num < 0 ? null : num;
+  }
+  function syncTimeBtn() {
+    document.getElementById('timeConfirm').classList.toggle('disabled', parseTimeVal() === null);
+  }
+  function confirmFill(type) {
+    const isList = currentScope() === '#pageList';
+    const noun = isList ? ' 条内容商（名下媒资）' : ' 条媒资';
+    if (type === 'partner') {
+      const mode = (document.querySelector('input[name=partnerMode]:checked') || {}).value;
+      let val;
+      if (mode === 'auto') {
+        val = isList ? '各内容商自身名称' : document.getElementById('providerName').textContent;   // 自动填入内容商名称
+      } else {
+        val = document.getElementById('partnerInput').value.trim();
+        if (!val) return;
+      }
+      selectedMediaIds().forEach(id=>recordChange(id,'合作伙伴',mode==='auto' ? (MEDIA.find(m=>m.id===id)||{}).provider || val : val));
+      const n = getChecked().length;
+      closeFill('maskPartner');
+      toast('批量填值成功：已将 ' + n + noun + '的【合作伙伴】覆盖为「' + val + '」');
+    } else if (type === 'headTime' || type === 'tailTime') {
+      const num = parseTimeVal();
+      if (num === null) { toast('请输入有效的时间（非负秒数），例如 30s', 'error'); return; }
+      const field = type === 'headTime' ? '片头时间' : '片尾时间';
+      const val = num + 's';
+      selectedMediaIds().forEach(id=>recordChange(id,field,val));
+      const n = getChecked().length;
+      closeFill('maskTime');
+      toast('批量填值成功：已将 ' + n + noun + '的【' + field + '】覆盖为「' + val + '」');
+    } else {
+      const val = (document.querySelector('input[name=kidsVal]:checked') || {}).value;
+      if (!val) return;
+      selectedMediaIds().forEach(id=>recordChange(id,'是否儿童内容',val));
+      const n = getChecked().length;
+      closeFill('maskKids');
+      toast('批量填值成功：已将 ' + n + noun + '的【是否儿童内容】覆盖为「' + val + '」');
+    }
+  }
+
+  /* ---------- 其他菜单项 ---------- */
+  function pickMenu(name) {
+    document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+    toast('已触发：' + name + '（原型演示）');
+  }
+</script>
+
+
+
+</body></html>
+<system-reminder data-role="tool-hint">Read lines 1-895 of 895 (72790 bytes).</system-reminder>
